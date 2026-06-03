@@ -605,6 +605,14 @@ dgvRelatorio.Columns.Add("colComunidade", "Comunidade");
 dgvRelatorio.Columns.Add("colId", "Id");
 dgvRelatorio.Columns["colId"].Visible = false;
 
+DataGridViewButtonColumn btnEditarCol = new DataGridViewButtonColumn();
+btnEditarCol.Name = "btnEditarGrid";
+btnEditarCol.HeaderText = "Ação";
+btnEditarCol.Text = "Editar";
+btnEditarCol.UseColumnTextForButtonValue = true;
+dgvRelatorio.Columns.Add(btnEditarCol);
+
+
 
 
 
