@@ -19,6 +19,7 @@ namespace SoftwareAniversariantes
     {
         private readonly string _dbPath = System.IO.Path.Combine(Application.StartupPath, "bancodedados.db");
         private object dvgRelatorio;
+        private readonly List<string> _nomesMoradores = new List<string>();
 
         private string DbConnectionString => "Data Source=" + _dbPath + ";Version=3;";
 
@@ -182,19 +183,192 @@ namespace SoftwareAniversariantes
             LoadEstadosFromDb();
             cbMesFiltro.SelectedIndex = Math.Max(0, DateTime.Now.Month - 1);
             dtpFiltroDataAniversario.Value = DateTime.Today;
+            CarregarNomesMoradores();
             AtualizarEstadoFiltroRelatorio();
         }
 
         private void AtualizarEstadoFiltroRelatorio()
         {
             bool porMes = rbFiltroPorMes.Checked;
+            bool porNome = rbFiltroPorNome.Checked;
             cbMesFiltro.Enabled = porMes;
-            dtpFiltroDataAniversario.Enabled = !porMes;
+            dtpFiltroDataAniversario.Enabled = !porMes && !porNome;
+            txtFiltroNome.Enabled = porNome;
+            if (!porNome)
+                OcultarSugestoesNome();
         }
 
         private void rbFiltroRelatorio_CheckedChanged(object sender, EventArgs e)
         {
             AtualizarEstadoFiltroRelatorio();
+            if (rbFiltroPorNome.Checked)
+            {
+                CarregarNomesMoradores();
+                txtFiltroNome.Focus();
+            }
+        }
+
+        private static string NormalizarTexto(string texto)
+        {
+            if (string.IsNullOrWhiteSpace(texto))
+                return string.Empty;
+
+            string decomposto = texto.Normalize(NormalizationForm.FormD);
+            var limpo = new StringBuilder(decomposto.Length);
+            foreach (char c in decomposto)
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
+                    continue;
+                if (char.IsLetterOrDigit(c))
+                    limpo.Append(char.ToUpperInvariant(c));
+                else
+                    limpo.Append(' ');
+            }
+
+            return string.Join(" ", limpo.ToString().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
+        }
+
+        private void CarregarNomesMoradores()
+        {
+            _nomesMoradores.Clear();
+            try
+            {
+                using (var con = new SQLiteConnection(DbConnectionString))
+                {
+                    con.Open();
+                    using (var cmd = con.CreateCommand())
+                    {
+                        cmd.CommandText = "SELECT DISTINCT nome FROM Moradores ORDER BY nome";
+                        using (var r = cmd.ExecuteReader())
+                        {
+                            while (r.Read())
+                            {
+                                if (!r.IsDBNull(0))
+                                    _nomesMoradores.Add(r.GetString(0));
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao carregar os nomes: " + ex.Message);
+            }
+        }
+
+        private void txtFiltroNome_TextChanged(object sender, EventArgs e)
+        {
+            if (!rbFiltroPorNome.Checked)
+                return;
+
+            string procurado = NormalizarTexto(txtFiltroNome.Text);
+            if (string.IsNullOrEmpty(procurado))
+            {
+                OcultarSugestoesNome();
+                return;
+            }
+
+            var encontrados = _nomesMoradores
+                .Where(nome => NormalizarTexto(nome).Contains(procurado))
+                .ToList();
+
+            // No match: leave the typed text as-is and wait for correction.
+            // Do not rebuild/clear any list that WinForms would index at 0.
+            if (encontrados.Count == 0)
+            {
+                OcultarSugestoesNome();
+                return;
+            }
+
+            MostrarSugestoesNome(encontrados);
+        }
+
+        private void txtFiltroNome_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Down && lstSugestoesNome.Visible && lstSugestoesNome.Items.Count > 0)
+            {
+                lstSugestoesNome.Focus();
+                lstSugestoesNome.SelectedIndex = 0;
+                e.Handled = true;
+                return;
+            }
+
+            if (e.KeyCode != Keys.Enter)
+                return;
+
+            e.SuppressKeyPress = true;
+            OcultarSugestoesNome();
+            AplicarFiltroRelatorio(true);
+        }
+
+        private void MostrarSugestoesNome(List<string> nomes)
+        {
+            lstSugestoesNome.BeginUpdate();
+            try
+            {
+                lstSugestoesNome.Items.Clear();
+                foreach (string nome in nomes)
+                    lstSugestoesNome.Items.Add(nome);
+            }
+            finally
+            {
+                lstSugestoesNome.EndUpdate();
+            }
+
+            lstSugestoesNome.Height = Math.Min(120, lstSugestoesNome.ItemHeight * Math.Max(1, nomes.Count) + 4);
+            lstSugestoesNome.Visible = true;
+            lstSugestoesNome.BringToFront();
+        }
+
+        private void OcultarSugestoesNome()
+        {
+            if (!lstSugestoesNome.Visible && lstSugestoesNome.Items.Count == 0)
+                return;
+
+            lstSugestoesNome.Visible = false;
+            lstSugestoesNome.Items.Clear();
+        }
+
+        private void lstSugestoesNome_Click(object sender, EventArgs e)
+        {
+            AceitarSugestaoNome();
+        }
+
+        private void lstSugestoesNome_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Escape)
+            {
+                OcultarSugestoesNome();
+                txtFiltroNome.Focus();
+                e.Handled = true;
+                return;
+            }
+
+            if (e.KeyCode != Keys.Enter)
+                return;
+
+            e.SuppressKeyPress = true;
+            AceitarSugestaoNome();
+        }
+
+        private void AceitarSugestaoNome()
+        {
+            if (lstSugestoesNome.SelectedItem == null)
+                return;
+
+            txtFiltroNome.TextChanged -= txtFiltroNome_TextChanged;
+            try
+            {
+                txtFiltroNome.Text = lstSugestoesNome.SelectedItem.ToString();
+            }
+            finally
+            {
+                txtFiltroNome.TextChanged += txtFiltroNome_TextChanged;
+            }
+
+            OcultarSugestoesNome();
+            txtFiltroNome.SelectionStart = txtFiltroNome.Text.Length;
+            txtFiltroNome.Focus();
         }
 
         private string NomeMesDoCombo(int mes1a12)
@@ -590,31 +764,19 @@ private void btnPgInicio_Click(object sender, EventArgs e)
 
 private void btnFiltrarAniversariantes_Click(object sender, EventArgs e)
 {
+ OcultarSugestoesNome();
  AplicarFiltroRelatorio(true);
 }
 
 private void AplicarFiltroRelatorio(bool mostrarResumo)
 {
- dgvRelatorio.Columns.Clear();
- dgvRelatorio.Rows.Clear();
+            if (rbFiltroPorNome.Checked)
+            {
+                AplicarFiltroPorNome(mostrarResumo);
+                return;
+            }
 
-
-dgvRelatorio.Columns.Add("colNome", "Nome");
-dgvRelatorio.Columns.Add("colDia", "Dia");
-dgvRelatorio.Columns.Add("colComunidade", "Comunidade");
-dgvRelatorio.Columns.Add("colId", "Id");
-dgvRelatorio.Columns["colId"].Visible = false;
-
-DataGridViewButtonColumn btnEditarCol = new DataGridViewButtonColumn();
-btnEditarCol.Name = "btnEditarGrid";
-btnEditarCol.HeaderText = "Ação";
-btnEditarCol.Text = "Editar";
-btnEditarCol.UseColumnTextForButtonValue = true;
-dgvRelatorio.Columns.Add(btnEditarCol);
-
-
-
-
+ PrepararGradeRelatorio();
 
             bool porMes = rbFiltroPorMes.Checked;
  int mesNumero;
@@ -697,6 +859,92 @@ ORDER BY CAST(strftime('%d', data_nascimento) AS INTEGER), nome";
      MessageBox.Show("Erro ao carregar relatório: " + ex.Message);
  }
 }
+
+        private void PrepararGradeRelatorio()
+        {
+            dgvRelatorio.CurrentCell = null;
+            dgvRelatorio.Rows.Clear();
+            dgvRelatorio.Columns.Clear();
+
+            dgvRelatorio.Columns.Add("colNome", "Nome");
+            dgvRelatorio.Columns.Add("colDia", "Dia");
+            dgvRelatorio.Columns.Add("colComunidade", "Comunidade");
+            dgvRelatorio.Columns.Add("colId", "Id");
+            dgvRelatorio.Columns["colId"].Visible = false;
+
+            DataGridViewButtonColumn btnEditarCol = new DataGridViewButtonColumn();
+            btnEditarCol.Name = "btnEditarGrid";
+            btnEditarCol.HeaderText = "Ação";
+            btnEditarCol.Text = "Editar";
+            btnEditarCol.UseColumnTextForButtonValue = true;
+            dgvRelatorio.Columns.Add(btnEditarCol);
+        }
+
+        private void AplicarFiltroPorNome(bool mostrarResumo)
+        {
+            string digitado = txtFiltroNome.Text.Trim();
+            string procurado = NormalizarTexto(digitado);
+
+            if (string.IsNullOrEmpty(procurado))
+            {
+                MessageBox.Show("Digite o nome (ou parte dele) para pesquisar.", "Informe o nome",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                txtFiltroNome.Focus();
+                return;
+            }
+
+            var encontrados = _nomesMoradores
+                .Where(nome => NormalizarTexto(nome).Contains(procurado))
+                .ToList();
+
+            if (encontrados.Count == 0)
+            {
+                OcultarSugestoesNome();
+                return;
+            }
+
+            PrepararGradeRelatorio();
+
+            try
+            {
+                using (var con = new SQLiteConnection(DbConnectionString))
+                {
+                    con.Open();
+                    using (var cmd = con.CreateCommand())
+                    {
+                        cmd.CommandText = "SELECT nome, comunidade, data_nascimento FROM Moradores";
+                        using (var r = cmd.ExecuteReader())
+                        {
+                            while (r.Read())
+                            {
+                                string nome = r.GetString(0);
+                                if (!NormalizarTexto(nome).Contains(procurado))
+                                    continue;
+
+                                string comunidade = r.GetString(1);
+                                string dataNascStr = r.GetString(2);
+                                DateTime dn;
+                                if (!DateTime.TryParse(dataNascStr, out dn))
+                                    continue;
+
+                                string colDia = dn.Day + " de " + NomeMesDoCombo(dn.Month);
+                                dgvRelatorio.Rows.Add(nome, colDia, comunidade);
+                            }
+                        }
+                    }
+                }
+
+                if (mostrarResumo)
+                {
+                    MessageBox.Show("Nomes que contêm \"" + digitado + "\": "
+                        + dgvRelatorio.Rows.Count + " registro(s).");
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao carregar relatório: " + ex.Message);
+            }
+        }
 
         private void chkRural_CheckedChanged_1(object sender, EventArgs e)
         {

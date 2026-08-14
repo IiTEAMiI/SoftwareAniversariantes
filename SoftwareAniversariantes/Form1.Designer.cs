@@ -76,6 +76,9 @@
             this.rbFiltroPorData = new System.Windows.Forms.RadioButton();
             this.cbMesFiltro = new System.Windows.Forms.ComboBox();
             this.rbFiltroPorMes = new System.Windows.Forms.RadioButton();
+            this.rbFiltroPorNome = new System.Windows.Forms.RadioButton();
+            this.txtFiltroNome = new System.Windows.Forms.TextBox();
+            this.lstSugestoesNome = new System.Windows.Forms.ListBox();
             this.label2 = new System.Windows.Forms.Label();
             this.btnPgInicioRelatorio = new System.Windows.Forms.Button();
             this.tabControl1.SuspendLayout();
@@ -506,6 +509,7 @@
             // 
             // tabPage3Relatorios
             // 
+            this.tabPage3Relatorios.Controls.Add(this.lstSugestoesNome);
             this.tabPage3Relatorios.Controls.Add(this.dgvRelatorio);
             this.tabPage3Relatorios.Controls.Add(this.panel1);
             this.tabPage3Relatorios.Controls.Add(this.btnPgInicioRelatorio);
@@ -524,15 +528,17 @@
             | System.Windows.Forms.AnchorStyles.Right)));
             this.dgvRelatorio.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
             this.dgvRelatorio.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            this.dgvRelatorio.Location = new System.Drawing.Point(24, 148);
+            this.dgvRelatorio.Location = new System.Drawing.Point(24, 176);
             this.dgvRelatorio.Name = "dgvRelatorio";
-            this.dgvRelatorio.Size = new System.Drawing.Size(872, 316);
+            this.dgvRelatorio.Size = new System.Drawing.Size(872, 288);
             this.dgvRelatorio.TabIndex = 4;
             // 
             // panel1
             // 
             this.panel1.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
+            this.panel1.Controls.Add(this.txtFiltroNome);
+            this.panel1.Controls.Add(this.rbFiltroPorNome);
             this.panel1.Controls.Add(this.btnFiltrarAniversariantes);
             this.panel1.Controls.Add(this.dtpFiltroDataAniversario);
             this.panel1.Controls.Add(this.rbFiltroPorData);
@@ -541,7 +547,7 @@
             this.panel1.Controls.Add(this.label2);
             this.panel1.Location = new System.Drawing.Point(24, 16);
             this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(872, 120);
+            this.panel1.Size = new System.Drawing.Size(872, 148);
             this.panel1.TabIndex = 3;
             // 
             // btnFiltrarAniversariantes
@@ -608,6 +614,38 @@
             this.rbFiltroPorMes.Text = "Por mês";
             this.rbFiltroPorMes.UseVisualStyleBackColor = true;
             this.rbFiltroPorMes.CheckedChanged += new System.EventHandler(this.rbFiltroRelatorio_CheckedChanged);
+            // 
+            // rbFiltroPorNome
+            // 
+            this.rbFiltroPorNome.AutoSize = true;
+            this.rbFiltroPorNome.Location = new System.Drawing.Point(16, 86);
+            this.rbFiltroPorNome.Name = "rbFiltroPorNome";
+            this.rbFiltroPorNome.Size = new System.Drawing.Size(70, 17);
+            this.rbFiltroPorNome.TabIndex = 19;
+            this.rbFiltroPorNome.Text = "Por nome";
+            this.rbFiltroPorNome.UseVisualStyleBackColor = true;
+            this.rbFiltroPorNome.CheckedChanged += new System.EventHandler(this.rbFiltroRelatorio_CheckedChanged);
+            // 
+            // txtFiltroNome
+            // 
+            this.txtFiltroNome.Enabled = false;
+            this.txtFiltroNome.Location = new System.Drawing.Point(100, 84);
+            this.txtFiltroNome.Name = "txtFiltroNome";
+            this.txtFiltroNome.Size = new System.Drawing.Size(413, 20);
+            this.txtFiltroNome.TabIndex = 18;
+            this.txtFiltroNome.TextChanged += new System.EventHandler(this.txtFiltroNome_TextChanged);
+            this.txtFiltroNome.KeyDown += new System.Windows.Forms.KeyEventHandler(this.txtFiltroNome_KeyDown);
+            // 
+            // lstSugestoesNome
+            // 
+            this.lstSugestoesNome.IntegralHeight = false;
+            this.lstSugestoesNome.Location = new System.Drawing.Point(124, 121);
+            this.lstSugestoesNome.Name = "lstSugestoesNome";
+            this.lstSugestoesNome.Size = new System.Drawing.Size(413, 100);
+            this.lstSugestoesNome.TabIndex = 20;
+            this.lstSugestoesNome.Visible = false;
+            this.lstSugestoesNome.Click += new System.EventHandler(this.lstSugestoesNome_Click);
+            this.lstSugestoesNome.KeyDown += new System.Windows.Forms.KeyEventHandler(this.lstSugestoesNome_KeyDown);
             // 
             // label2
             // 
@@ -689,6 +727,9 @@
         private System.Windows.Forms.Button btnPgInicio;
         private System.Windows.Forms.Button btnPgInicioRelatorio;
         private System.Windows.Forms.ComboBox cbMesFiltro;
+        private System.Windows.Forms.RadioButton rbFiltroPorNome;
+        private System.Windows.Forms.TextBox txtFiltroNome;
+        private System.Windows.Forms.ListBox lstSugestoesNome;
         private System.Windows.Forms.Label label2;
         private System.Windows.Forms.Panel panel1;
         private System.Windows.Forms.RadioButton rbFiltroPorMes;
