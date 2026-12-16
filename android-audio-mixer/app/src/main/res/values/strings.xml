@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mixer de áudio</string>
+    <string name="channel_routing">Estado do roteamento</string>
+    <string name="channel_routing_desc">Informa se a AudioPolicy foi registrada. Não afirma roteamento quando o registro falha.</string>
+</resources>
