@@ -1,0 +1,4 @@
+-keep class dev.ismeraldo.audiomixer.routing.MixerUserService { *; }
+-keep class dev.ismeraldo.audiomixer.IMixerUserService { *; }
+-keep class dev.ismeraldo.audiomixer.IMixerUserService$Stub { *; }
+-keep class dev.ismeraldo.audiomixer.IMixerUserService$Stub$Proxy { *; }
